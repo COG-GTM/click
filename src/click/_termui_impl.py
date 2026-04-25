@@ -12,6 +12,7 @@ import math
 import os
 import shlex
 import sys
+import threading
 import time
 import typing as t
 from gettext import gettext as _
@@ -364,6 +365,118 @@ class ProgressBar(t.Generic[V]):
 
             self.finish()
             self.render_progress()
+
+
+_default_spinner_frames = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
+_ascii_spinner_frames = ("|", "/", "-", "\\")
+
+
+class Spinner:
+    """A context manager that displays an animated spinner with an
+    optional text label. Useful for indicating indeterminate progress
+    during long-running operations such as network requests or
+    computation.
+
+    The spinner runs in a background thread and updates the terminal
+    line in place. It is TTY-aware: when the output is not a terminal,
+    the label is printed once and the animation is skipped.
+    """
+
+    def __init__(
+        self,
+        label: str = "",
+        frames: cabc.Sequence[str] | None = None,
+        interval: float = 0.1,
+        file: t.TextIO | None = None,
+        color: bool | None = None,
+    ) -> None:
+        self.label = label
+
+        if frames is None:
+            try:
+                # Fall back to ASCII frames if the output encoding
+                # cannot represent the default Braille characters.
+                encoding = (file or sys.stdout).encoding or "ascii"
+                _default_spinner_frames[0].encode(encoding)
+                frames = _default_spinner_frames
+            except (UnicodeEncodeError, LookupError):
+                frames = _ascii_spinner_frames
+
+        self.frames = frames
+        self.interval = interval
+
+        if file is None:
+            file = _default_text_stdout()
+
+            if file is None:
+                file = StringIO()
+
+        self.file = file
+        self.color = color
+        self._is_atty = isatty(self.file)
+        self._stop_event: threading.Event | None = None
+        self._thread: threading.Thread | None = None
+        self._max_line_len = 0
+
+    def __enter__(self) -> Spinner:
+        self._start()
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self._stop()
+
+    def _animate(self) -> None:
+        assert self._stop_event is not None
+        frame_idx = 0
+        while not self._stop_event.wait(self.interval):
+            frame = self.frames[frame_idx % len(self.frames)]
+            if self.label:
+                line = f"{frame} {self.label}"
+            else:
+                line = frame
+            line_len = term_len(line)
+            if line_len > self._max_line_len:
+                self._max_line_len = line_len
+            padded = line + " " * (self._max_line_len - line_len)
+            echo(f"\r{padded}", file=self.file, color=self.color, nl=False)
+            self.file.flush()
+            frame_idx += 1
+
+    def _start(self) -> None:
+        if not self._is_atty:
+            if self.label:
+                echo(self.label, file=self.file, color=self.color)
+            return
+
+        if os.name != "nt":
+            echo("\033[?25l", file=self.file, nl=False)
+
+        self._stop_event = threading.Event()
+        self._thread = threading.Thread(target=self._animate, daemon=True)
+        self._thread.start()
+
+    def _stop(self) -> None:
+        if self._thread is not None and self._stop_event is not None:
+            self._stop_event.set()
+            self._thread.join()
+            # Clear the spinner line
+            echo(f"\r{' ' * self._max_line_len}\r", file=self.file, nl=False)
+            self.file.flush()
+
+            if os.name != "nt":
+                echo("\033[?25h", file=self.file, nl=False)
+
+    def update(self, label: str) -> None:
+        """Change the label text while the spinner is running.
+
+        :param label: new text to display next to the spinner.
+        """
+        self.label = label
 
 
 def pager(generator: cabc.Iterable[str], color: bool | None = None) -> None:

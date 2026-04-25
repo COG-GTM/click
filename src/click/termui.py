@@ -22,6 +22,7 @@ from .utils import LazyFile
 
 if t.TYPE_CHECKING:
     from ._termui_impl import ProgressBar
+    from ._termui_impl import Spinner
 
 V = t.TypeVar("V")
 
@@ -487,6 +488,55 @@ def progressbar(
         width=width,
         color=color,
         update_min_steps=update_min_steps,
+    )
+
+
+def spinner(
+    label: str = "",
+    frames: cabc.Sequence[str] | None = None,
+    interval: float = 0.1,
+    file: t.TextIO | None = None,
+    color: bool | None = None,
+) -> Spinner:
+    """Create a context manager that displays an animated spinner with
+    an optional text label, useful for indicating indeterminate progress
+    during long-running operations.
+
+    Usage::
+
+        with click.spinner("Loading data..."):
+            data = fetch_from_api()
+
+    The label can be updated while the spinner is active::
+
+        with click.spinner("Connecting...") as spin:
+            connect()
+            spin.update("Downloading...")
+            download()
+
+    When the output is not a terminal, the label is printed once and the
+    animation is skipped.
+
+    :param label: text displayed next to the spinner character.
+    :param frames: sequence of single-character strings used as animation
+        frames.  Defaults to Braille dot characters, falling back to
+        ASCII ``|/-\\`` when the output encoding does not support them.
+    :param interval: seconds between frame updates.
+    :param file: the file to write to.  Defaults to stdout.
+    :param color: controls if the terminal supports ANSI colors.  The
+        default is autodetection.
+
+    .. versionadded:: 8.3
+    """
+    from ._termui_impl import Spinner
+
+    color = resolve_color_default(color)
+    return Spinner(
+        label=label,
+        frames=frames,
+        interval=interval,
+        file=file,
+        color=color,
     )
 
 
