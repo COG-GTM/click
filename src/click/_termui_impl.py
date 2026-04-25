@@ -391,18 +391,6 @@ class Spinner:
         color: bool | None = None,
     ) -> None:
         self.label = label
-
-        if frames is None:
-            try:
-                # Fall back to ASCII frames if the output encoding
-                # cannot represent the default Braille characters.
-                encoding = (file or sys.stdout).encoding or "ascii"
-                _default_spinner_frames[0].encode(encoding)
-                frames = _default_spinner_frames
-            except (UnicodeEncodeError, LookupError):
-                frames = _ascii_spinner_frames
-
-        self.frames = frames
         self.interval = interval
 
         if file is None:
@@ -412,6 +400,16 @@ class Spinner:
                 file = StringIO()
 
         self.file = file
+
+        if frames is None:
+            try:
+                encoding = getattr(self.file, "encoding", None) or "ascii"
+                _default_spinner_frames[0].encode(encoding)
+                frames = _default_spinner_frames
+            except (UnicodeEncodeError, LookupError):
+                frames = _ascii_spinner_frames
+
+        self.frames = frames
         self.color = color
         self._is_atty = isatty(self.file)
         self._stop_event: threading.Event | None = None
