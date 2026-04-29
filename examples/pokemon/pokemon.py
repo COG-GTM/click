@@ -99,18 +99,15 @@ def ability(name_or_id):
     data = api_request(f"ability/{name_or_id.lower()}")
 
     name = data["name"].replace("-", " ").title()
-    effect_entries = [e for e in data["effect_entries"] if e["language"]["name"] == "en"]
-    effect = effect_entries[0]["effect"] if effect_entries else "No description available."
-
-    short_entries = [
-        e for e in data["effect_entries"]
-        if e["language"]["name"] == "en"
+    effect_entries = [
+        e for e in data["effect_entries"] if e["language"]["name"] == "en"
     ]
-    short = (
-        short_entries[0].get("short_effect", "")
-        if short_entries
-        else ""
+    effect = (
+        effect_entries[0]["effect"] if effect_entries else "No description available."
     )
+
+    short_entries = [e for e in data["effect_entries"] if e["language"]["name"] == "en"]
+    short = short_entries[0].get("short_effect", "") if short_entries else ""
 
     click.secho(f"\n  {name}", fg="bright_cyan", bold=True)
     if short:
@@ -123,7 +120,9 @@ def ability(name_or_id):
 
     poke_list = [p["pokemon"]["name"].capitalize() for p in data["pokemon"][:20]]
     if poke_list:
-        click.secho(f"\n  Pokemon with this ability ({len(data['pokemon'])} total):", bold=True)
+        click.secho(
+            f"\n  Pokemon with this ability ({len(data['pokemon'])} total):", bold=True
+        )
         click.echo(f"    {', '.join(poke_list)}")
         if len(data["pokemon"]) > 20:
             click.echo(f"    ... and {len(data['pokemon']) - 20} more")
@@ -146,13 +145,21 @@ def move(name_or_id):
 
     name = data["name"].replace("-", " ").title()
     move_type = data["type"]["name"].capitalize()
-    category = data["damage_class"]["name"].capitalize() if data["damage_class"] else "N/A"
+    category = (
+        data["damage_class"]["name"].capitalize() if data["damage_class"] else "N/A"
+    )
     power = data["power"] if data["power"] else "---"
     accuracy = f"{data['accuracy']}%" if data["accuracy"] else "---"
     pp = data["pp"] if data["pp"] else "---"
 
-    effect_entries = [e for e in data["effect_entries"] if e["language"]["name"] == "en"]
-    effect = effect_entries[0]["short_effect"] if effect_entries else "No description available."
+    effect_entries = [
+        e for e in data["effect_entries"] if e["language"]["name"] == "en"
+    ]
+    effect = (
+        effect_entries[0]["short_effect"]
+        if effect_entries
+        else "No description available."
+    )
     effect = effect.replace("$effect_chance", str(data.get("effect_chance") or ""))
 
     click.secho(f"\n  {name}", fg="bright_green", bold=True)
@@ -253,6 +260,57 @@ def pokedex(limit, offset):
             f"  Use --offset {offset + limit} to see the next page.", fg="bright_black"
         )
         click.echo()
+
+
+@cli.command("generations")
+def list_generations():
+    """List all Pokemon generations."""
+    data = api_request("generation?limit=20")
+
+    click.secho("\n  Pokemon Generations:", bold=True)
+    for g in data["results"]:
+        name = g["name"]
+        num = name.split("-")[1].upper()
+        click.echo(f"    Gen {num}  ({name})")
+    click.echo()
+    click.secho(
+        "  Use 'pokemon generation <number>' to see Pokemon in a generation.",
+        fg="bright_black",
+    )
+    click.echo()
+
+
+@cli.command()
+@click.argument("gen_number", type=int)
+def generation(gen_number):
+    """List all Pokemon in a generation.
+
+    Shows the Pokemon introduced in the specified generation number.
+
+    \b
+    Examples:
+        pokemon generation 1
+        pokemon generation 6
+    """
+    data = api_request(f"generation/{gen_number}")
+
+    parts = data["name"].split("-")
+    gen_name = f"{parts[0].capitalize()} {parts[1].upper()}"
+    region = data["main_region"]["name"].capitalize()
+    species = sorted(
+        data["pokemon_species"],
+        key=lambda s: int(s["url"].rstrip("/").split("/")[-1]),
+    )
+
+    click.secho(f"\n  {gen_name}  —  {region} Region", fg="bright_yellow", bold=True)
+    click.secho(f"  {len(species)} Pokemon introduced\n", fg="bright_black")
+
+    for s in species:
+        url_parts = s["url"].rstrip("/").split("/")
+        pid = int(url_parts[-1])
+        name = s["name"].capitalize()
+        click.echo(f"    {format_id(pid)}  {name}")
+    click.echo()
 
 
 @cli.command()

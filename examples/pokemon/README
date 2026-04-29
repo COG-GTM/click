@@ -3,7 +3,7 @@ Pokemon CLI Example
 
 This example shows how to build a CLI that interacts with a
 REST API.  It uses the PokeAPI (https://pokeapi.co) to look up
-Pokemon, abilities, moves, types, and natures.
+Pokemon, abilities, moves, types, natures, and generations.
 
 It demonstrates:
 
@@ -24,3 +24,5 @@ Usage::
     pokemon types
     pokemon pokedex --limit 10
     pokemon nature adamant
+    pokemon generations
+    pokemon generation 6
