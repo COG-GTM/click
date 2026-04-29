@@ -57,6 +57,22 @@ class TestJSONParamType:
     def test_name(self) -> None:
         assert click.JSON.name == "json"
 
+    def test_passthrough_int(self) -> None:
+        result = click.JSON.convert(42, None, None)
+        assert result == 42
+
+    def test_passthrough_float(self) -> None:
+        result = click.JSON.convert(3.14, None, None)
+        assert result == 3.14
+
+    def test_passthrough_bool(self) -> None:
+        result = click.JSON.convert(True, None, None)
+        assert result is True
+
+    def test_passthrough_none(self) -> None:
+        result = click.JSON.convert(None, None, None)
+        assert result is None
+
     def test_option_with_json_type(self, runner: CliRunner) -> None:
         @click.command()
         @click.option("--data", type=click.JSON)
@@ -385,6 +401,28 @@ class TestGraphQLOptions:
         )
         assert result.exit_code == 0
         assert "ok" in result.output
+
+
+    def test_graphql_options_preserves_composed_params(
+        self,
+        runner: CliRunner,
+        graphql_server: tuple[str, http.server.HTTPServer],
+    ) -> None:
+        url, _ = graphql_server
+
+        @click.command()
+        @graphql_options
+        @click.option("--extra", default="hello")
+        @click.pass_context
+        def cli(ctx: click.Context, extra: str) -> None:
+            assert isinstance(ctx.obj, GraphQLClient)
+            click.echo(f"extra={extra}")
+
+        result = runner.invoke(
+            cli, ["--endpoint", url, "--extra", "world"]
+        )
+        assert result.exit_code == 0
+        assert "extra=world" in result.output
 
 
 class TestPassGraphQLClient:

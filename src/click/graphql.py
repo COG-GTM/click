@@ -336,4 +336,8 @@ def graphql_options(f: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:
         ctx.obj = client
         return ctx.invoke(f, *args, **kwargs)
 
-    return update_wrapper(wrapper, f)
+    graphql_params = list(wrapper.__click_params__)  # type: ignore[attr-defined]
+    existing_params = list(getattr(f, "__click_params__", []))
+    result = update_wrapper(wrapper, f)
+    result.__click_params__ = existing_params + graphql_params  # type: ignore[attr-defined]
+    return result

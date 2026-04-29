@@ -776,6 +776,9 @@ class JSONParamType(ParamType):
         if isinstance(value, dict | list):
             return value
 
+        if not isinstance(value, str):
+            return value
+
         try:
             return json.loads(value)
         except json.JSONDecodeError as e:
