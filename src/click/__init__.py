@@ -37,6 +37,11 @@ from .exceptions import UsageError as UsageError
 from .formatting import HelpFormatter as HelpFormatter
 from .formatting import wrap_text as wrap_text
 from .globals import get_current_context as get_current_context
+from .graphql import graphql_options as graphql_options
+from .graphql import GraphQLClient as GraphQLClient
+from .graphql import GraphQLError as GraphQLError
+from .graphql import GraphQLResponse as GraphQLResponse
+from .graphql import pass_graphql_client as pass_graphql_client
 from .termui import clear as clear
 from .termui import confirm as confirm
 from .termui import echo_via_pager as echo_via_pager
@@ -57,6 +62,8 @@ from .types import FLOAT as FLOAT
 from .types import FloatRange as FloatRange
 from .types import INT as INT
 from .types import IntRange as IntRange
+from .types import JSON as JSON
+from .types import JSONParamType as JSONParamType
 from .types import ParamType as ParamType
 from .types import Path as Path
 from .types import STRING as STRING
