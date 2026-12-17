@@ -1,0 +1,26 @@
+Pokemon CLI Example
+===================
+
+This example shows how to build a CLI that interacts with a
+REST API.  It uses the PokeAPI (https://pokeapi.co) to look up
+Pokemon, abilities, moves, types, and natures.
+
+It demonstrates:
+
+-   Group commands with multiple subcommands
+-   Colorized and formatted terminal output
+-   HTTP requests using only the standard library
+-   Pagination with options
+-   Error handling for API responses
+
+Usage::
+
+    pip install -e .
+
+    pokemon pokemon pikachu
+    pokemon move thunderbolt
+    pokemon ability overgrow
+    pokemon type fire
+    pokemon types
+    pokemon pokedex --limit 10
+    pokemon nature adamant
