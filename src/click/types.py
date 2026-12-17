@@ -751,6 +751,49 @@ class UUIDParameterType(ParamType):
         return "UUID"
 
 
+class JSONParamType(ParamType):
+    """A parameter type that parses a JSON string into a Python object.
+
+    This is useful for accepting structured data on the command line,
+    such as GraphQL variables or API request bodies.
+
+    .. code-block:: python
+
+        @click.option("--variables", type=click.JSON, default=None)
+        def cmd(variables):
+            ...
+
+    .. versionadded:: 8.3
+    """
+
+    name = "json"
+
+    def convert(
+        self, value: t.Any, param: Parameter | None, ctx: Context | None
+    ) -> t.Any:
+        import json
+
+        if isinstance(value, dict | list):
+            return value
+
+        if not isinstance(value, str):
+            return value
+
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError as e:
+            self.fail(
+                _("{value!r} is not valid JSON: {error}").format(
+                    value=value, error=str(e)
+                ),
+                param,
+                ctx,
+            )
+
+    def __repr__(self) -> str:
+        return "JSON"
+
+
 class File(ParamType):
     """Declares a parameter to be a file for reading or writing.  The file
     is automatically closed once the context tears down (after the command
@@ -1200,6 +1243,11 @@ BOOL = BoolParamType()
 
 #: A UUID parameter.
 UUID = UUIDParameterType()
+
+#: A JSON parameter type that parses a JSON string into a Python object.
+#:
+#: .. versionadded:: 8.3
+JSON = JSONParamType()
 
 
 class OptionHelpExtra(t.TypedDict, total=False):
