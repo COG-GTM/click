@@ -90,6 +90,7 @@ Conceptual Guides
    design-opinions
    why
    click-concepts
+   architecture
 
 General Reference
 --------------------
