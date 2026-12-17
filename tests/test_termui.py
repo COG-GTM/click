@@ -710,3 +710,78 @@ def test_flag_value_prompt(
         assert result.output == expected_output
         assert not result.stderr
         assert result.exit_code == 0 if expected not in (REPEAT, INVALID) else 1
+
+
+def test_spinner_no_tty(runner, monkeypatch):
+    @click.command()
+    def cli():
+        with click.spinner("working"):
+            pass
+
+    monkeypatch.setattr(click._termui_impl, "isatty", lambda _: False)
+    assert runner.invoke(cli, []).output == "working\n"
+
+
+def test_spinner_no_tty_no_label(runner, monkeypatch):
+    @click.command()
+    def cli():
+        with click.spinner():
+            pass
+
+    monkeypatch.setattr(click._termui_impl, "isatty", lambda _: False)
+    assert runner.invoke(cli, []).output == ""
+
+
+def test_spinner_tty_cleans_up(runner, monkeypatch):
+    @click.command()
+    def cli():
+        with click.spinner("loading"):
+            time.sleep(0.25)
+
+    monkeypatch.setattr(click._termui_impl, "isatty", lambda _: True)
+    result = runner.invoke(cli, [])
+    assert result.exit_code == 0
+    # The spinner should clean up the line; no label text should persist.
+    assert "loading" not in result.output.split("\r")[-1].strip()
+
+
+def test_spinner_update_label(runner, monkeypatch):
+    @click.command()
+    def cli():
+        with click.spinner("step 1") as spin:
+            time.sleep(0.15)
+            spin.update("step 2")
+            time.sleep(0.15)
+
+    monkeypatch.setattr(click._termui_impl, "isatty", lambda _: True)
+    result = runner.invoke(cli, [])
+    assert result.exit_code == 0
+
+
+def test_spinner_custom_frames(runner, monkeypatch):
+    @click.command()
+    def cli():
+        with click.spinner("test", frames=("a", "b", "c"), interval=0.05):
+            time.sleep(0.2)
+
+    monkeypatch.setattr(click._termui_impl, "isatty", lambda _: True)
+    result = runner.invoke(cli, [])
+    assert result.exit_code == 0
+
+
+def test_spinner_exception_cleanup(runner, monkeypatch):
+    @click.command()
+    def cli():
+        with click.spinner("oops"):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(click._termui_impl, "isatty", lambda _: True)
+    result = runner.invoke(cli, [])
+    assert result.exit_code != 0
+
+
+def test_spinner_context_manager_returns_spinner():
+    from click._termui_impl import Spinner
+
+    s = click.spinner("hi")
+    assert isinstance(s, Spinner)

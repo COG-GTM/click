@@ -101,6 +101,18 @@ def progress(count):
 
 
 @cli.command()
+def spin():
+    """Demonstrates the spinner."""
+    with click.spinner("Connecting to server...") as spin:
+        time.sleep(1.5)
+        spin.update("Downloading assets...")
+        time.sleep(1.5)
+        spin.update("Processing results...")
+        time.sleep(1)
+    click.echo("Done!")
+
+
+@cli.command()
 @click.argument("url")
 def open(url):
     """Opens a file or URL In the default application."""

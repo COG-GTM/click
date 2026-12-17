@@ -47,6 +47,7 @@ from .termui import pause as pause
 from .termui import progressbar as progressbar
 from .termui import prompt as prompt
 from .termui import secho as secho
+from .termui import spinner as spinner
 from .termui import style as style
 from .termui import unstyle as unstyle
 from .types import BOOL as BOOL
