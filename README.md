@@ -59,4 +59,7 @@ See our [detailed contributing documentation][contrib] for many ways to
 contribute, including reporting issues, requesting features, asking or answering
 questions, and making PRs.
 
+The development tooling (tox and pre-commit) requires Python 3.11 or later,
+though Click itself supports Python 3.10.
+
 [contrib]: https://palletsprojects.com/contributing/

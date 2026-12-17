@@ -28,8 +28,8 @@ Chat = "https://discord.gg/pallets"
 [dependency-groups]
 dev = [
     "ruff",
-    "tox",
-    "tox-uv",
+    "tox ; python_full_version >= '3.11'",
+    "tox-uv ; python_full_version >= '3.11'",
 ]
 docs = [
     "myst-parser",
@@ -45,8 +45,8 @@ gha-update = [
     "gha-update ; python_full_version >= '3.12'",
 ]
 pre-commit = [
-    "pre-commit",
-    "pre-commit-uv",
+    "pre-commit ; python_full_version >= '3.11'",
+    "pre-commit-uv ; python_full_version >= '3.11'",
 ]
 tests = [
     "pytest",
