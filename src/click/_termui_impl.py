@@ -532,7 +532,7 @@ def _tempfilepager(
     import tempfile
 
     fd, filename = tempfile.mkstemp()
-    # TODO: This never terminates if the passed generator never terminates.
+    # Note: this never terminates if the passed generator never terminates.
     text = "".join(generator)
     if not color:
         text = strip_ansi(text)
